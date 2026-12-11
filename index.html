@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Simple Task Manager</title>
+  <style>
+    :root {
+      --bg: #f5f6fb; --panel: #ffffff; --text: #202235; --muted: #777b91;
+      --line: #e9eaf1; --accent: #6658e8; --accent-soft: #efedff;
+      --green: #159b72; --red: #df5366; --shadow: 0 12px 35px rgba(37, 36, 76, .07);
+    }
+    body.dark {
+      --bg: #151622; --panel: #202231; --text: #f2f2fa; --muted: #a4a6b8;
+      --line: #343648; --accent: #978cff; --accent-soft: #302d4d;
+      --green: #55c9a1; --red: #ff7d8d; --shadow: 0 12px 35px rgba(0,0,0,.2);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; transition: background .2s, color .2s; }
+    button, input, select { font: inherit; }
+    .shell { max-width: 1120px; margin: 0 auto; padding: 34px 22px 60px; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 42px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 800; letter-spacing: -.6px; }
+    .logo { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; color: white; background: linear-gradient(135deg,#8174ff,#5949d6); font-size: 21px; box-shadow: 0 7px 16px #6658e844; }
+    .theme { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 11px; padding: 9px 13px; cursor: pointer; }
+    .intro { margin-bottom: 27px; }
+    .eyebrow { color: var(--accent); text-transform: uppercase; font-size: 11px; font-weight: 800; letter-spacing: 1.7px; }
+    h1 { font-size: clamp(29px, 5vw, 39px); letter-spacing: -1.5px; margin: 7px 0 5px; }
+    .sub { color: var(--muted); margin: 0; }
+    .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 15px; margin: 25px 0; }
+    .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 17px; padding: 18px 20px; box-shadow: var(--shadow); }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-num { font-size: 27px; font-weight: 800; margin-top: 2px; letter-spacing: -.8px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 19px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+    .tasks-panel { padding: 21px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+    h2 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+    .filters { display: flex; gap: 5px; background: var(--bg); padding: 4px; border-radius: 10px; }
+    .filter { border: 0; background: transparent; color: var(--muted); padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+    .filter.active { background: var(--panel); color: var(--accent); box-shadow: 0 2px 7px #0000000d; font-weight: 700; }
+    .task-list { display: grid; gap: 10px; }
+    .task { display: flex; align-items: center; gap: 12px; padding: 13px 12px; border: 1px solid var(--line); border-radius: 13px; transition: border .2s, transform .2s; }
+    .task:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .check { appearance: none; width: 19px; height: 19px; flex: 0 0 19px; border: 1.7px solid #b8bac9; border-radius: 6px; cursor: pointer; position: relative; margin: 0; }
+    .check:checked { background: var(--accent); border-color: var(--accent); }
+    .check:checked::after { content: "✓"; color: white; position: absolute; inset: -2px 0 0; text-align: center; font-size: 14px; font-weight: 800; }
+    .task-main { min-width: 0; flex: 1; }
+    .task-title { font-weight: 650; overflow-wrap: anywhere; }
+    .task.done .task-title { text-decoration: line-through; color: var(--muted); }
+    .task-meta { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .priority { border-radius: 20px; padding: 2px 8px; font-size: 10px; font-weight: 750; }
+    .priority.High { background: #ffe9ec; color: #c73d54; }
+    .priority.Medium { background: #fff3d9; color: #9a6a0b; }
+    .priority.Low { background: #e4f7ef; color: #18835e; }
+    .delete { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px; padding: 5px 8px; border-radius: 8px; }
+    .delete:hover { color: var(--red); background: #df536615; }
+    .empty { text-align: center; color: var(--muted); padding: 42px 12px; }
+    .empty-icon { font-size: 32px; margin-bottom: 7px; }
+    .side { padding: 20px; }
+    .side h2 { margin-bottom: 16px; }
+    label { display: block; color: var(--muted); font-size: 12px; font-weight: 650; margin: 13px 0 6px; }
+    input[type="text"], input[type="date"], select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; outline: none; }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .add { width: 100%; border: 0; background: var(--accent); color: white; font-weight: 750; padding: 12px; border-radius: 10px; cursor: pointer; margin-top: 18px; box-shadow: 0 7px 15px #6658e833; }
+    .add:hover { filter: brightness(1.07); }
+    .progress-wrap { margin-top: 22px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .progress-top { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+    .track { height: 8px; border-radius: 20px; background: var(--bg); overflow: hidden; }
+    .bar { height: 100%; width: 0; background: linear-gradient(90deg,#8174ff,#39bd99); border-radius: 20px; transition: width .25s; }
+    .foot { color: var(--muted); text-align: center; font-size: 12px; margin-top: 30px; }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .stats { gap: 9px; } .stat { padding: 14px; } .stat-num { font-size: 23px; } header { margin-bottom: 30px; } }
+    @media (max-width: 430px) { .shell { padding: 22px 13px 40px; } .tasks-panel { padding: 14px; } .panel-head { align-items: flex-start; flex-direction: column; } .stat-label { font-size: 11px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand"><div class="logo">✓</div> TaskFlow</div>
+      <button class="theme" id="themeBtn" type="button">☾ Dark mode</button>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">Your personal workspace</div>
+      <h1>Get things done.</h1>
+      <p class="sub">A little progress each day adds up to big results.</p>
+    </section>
+
+    <section class="stats" aria-label="Task statistics">
+      <div class="stat"><div class="stat-label">Total tasks</div><div class="stat-num" id="totalCount">0</div></div>
+      <div class="stat"><div class="stat-label">Pending</div><div class="stat-num" id="pendingCount">0</div></div>
+      <div class="stat"><div class="stat-label">Completed</div><div class="stat-num" id="completedCount">0</div></div>
+    </section>
+
+    <section class="layout">
+      <div class="panel tasks-panel">
+        <div class="panel-head">
+          <h2>My tasks</h2>
+          <div class="filters" role="group" aria-label="Filter tasks">
+            <button class="filter active" data-filter="All">All</button>
+            <button class="filter" data-filter="Pending">Pending</button>
+            <button class="filter" data-filter="Completed">Completed</button>
+          </div>
+        </div>
+        <div class="task-list" id="taskList"></div>
+      </div>
+
+      <aside class="panel side">
+        <h2>＋ Add a task</h2>
+        <form id="taskForm">
+          <label for="taskTitle">Task name</label>
+          <input id="taskTitle" type="text" placeholder="e.g. Complete project report" maxlength="100" required />
+          <label for="taskDate">Due date</label>
+          <input id="taskDate" type="date" />
+          <label for="taskPriority">Priority</label>
+          <select id="taskPriority">
+            <option>Medium</option><option>High</option><option>Low</option>
+          </select>
+          <button class="add" type="submit">Add task</button>
+        </form>
+        <div class="progress-wrap">
+          <div class="progress-top"><span>Overall progress</span><strong id="progressText">0%</strong></div>
+          <div class="track"><div class="bar" id="progressBar"></div></div>
+        </div>
+      </aside>
+    </section>
+    <div class="foot">TaskFlow · Simple planning, better days</div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "taskflow-basic-tasks";
+    let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let currentFilter = "All";
+
+    const $ = (id) => document.getElementById(id);
+    const escapeHTML = (value) => String(value).replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[ch]);
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      render();
+    }
+
+    function render() {
+      const completed = tasks.filter(t => t.done).length;
+      const pending = tasks.length - completed;
+      $("totalCount").textContent = tasks.length;
+      $("pendingCount").textContent = pending;
+      $("completedCount").textContent = completed;
+      const percent = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+      $("progressText").textContent = percent + "%";
+      $("progressBar").style.width = percent + "%";
+
+      const visible = tasks.filter(t => currentFilter === "All" ||
+        (currentFilter === "Completed" ? t.done : !t.done));
+      if (!visible.length) {
+        $("taskList").innerHTML = `<div class="empty"><div class="empty-icon">📝</div><strong>No tasks here yet</strong><div>Use the form to add your first task.</div></div>`;
+        return;
+      }
+      $("taskList").innerHTML = visible.map(task => `
+        <article class="task ${task.done ? "done" : ""}">
+          <input class="check" type="checkbox" aria-label="Mark ${escapeHTML(task.title)} complete"
+            data-action="toggle" data-id="${task.id}" ${task.done ? "checked" : ""}>
+          <div class="task-main">
+            <div class="task-title">${escapeHTML(task.title)}</div>
+            <div class="task-meta">
+              <span class="priority ${task.priority}">${task.priority}</span>
+              ${task.date ? `<span>Due ${escapeHTML(task.date)}</span>` : ""}
+            </div>
+          </div>
+          <button class="delete" type="button" title="Delete task" aria-label="Delete task" data-action="delete" data-id="${task.id}">×</button>
+        </article>`).join("");
+    }
+
+    $("taskForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const title = $("taskTitle").value.trim();
+      if (!title) return;
+      tasks.unshift({
+        id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+        title,
+        date: $("taskDate").value,
+        priority: $("taskPriority").value,
+        done: false
+      });
+      $("taskForm").reset();
+      $("taskPriority").value = "Medium";
+      $("taskTitle").focus();
+      save();
+    });
+
+    $("taskList").addEventListener("click", (event) => {
+      const control = event.target.closest("[data-action]");
+      if (!control) return;
+      const id = control.dataset.id;
+      if (control.dataset.action === "delete") {
+        tasks = tasks.filter(t => t.id !== id);
+        save();
+      }
+    });
+    $("taskList").addEventListener("change", (event) => {
+      const control = event.target.closest('[data-action="toggle"]');
+      if (!control) return;
+      const task = tasks.find(t => t.id === control.dataset.id);
+      if (task) { task.done = control.checked; save(); }
+    });
+
+    document.querySelectorAll(".filter").forEach(button => {
+      button.addEventListener("click", () => {
+        currentFilter = button.dataset.filter;
+        document.querySelectorAll(".filter").forEach(b => b.classList.toggle("active", b === button));
+        render();
+      });
+    });
+
+    $("themeBtn").addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      const dark = document.body.classList.contains("dark");
+      localStorage.setItem("taskflow-basic-theme", dark ? "dark" : "light");
+      $("themeBtn").textContent = dark ? "☀ Light mode" : "☾ Dark mode";
+    });
+    if (localStorage.getItem("taskflow-basic-theme") === "dark") {
+      document.body.classList.add("dark");
+      $("themeBtn").textContent = "☀ Light mode";
+    }
+    render();
+  </script>
+</body>
+</html>
